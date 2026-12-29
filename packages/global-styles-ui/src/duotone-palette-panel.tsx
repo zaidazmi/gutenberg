@@ -5,6 +5,7 @@ import { Stack } from '@wordpress/ui';
 import { __ } from '@wordpress/i18n';
 import type { Color, Duotone } from '@wordpress/global-styles-engine';
 import { useSetting } from './hooks';
+import { renumberAddedPreset } from './utils';
 
 const mobilePopoverProps = { placement: 'bottom-start' as const, offset: 8 };
 
@@ -115,11 +116,19 @@ export default function DuotonePalettePanel( {
 			<PaletteEdit
 				duotones={ asArray( customDuotone ) }
 				colorPalette={ colorPalette }
-				onChange={ setCustomDuotone }
+				onChange={ ( newDuotone?: Duotone[] ) =>
+					setCustomDuotone(
+						renumberAddedPreset(
+							customDuotone,
+							newDuotone,
+							themeDuotone,
+							'duotone'
+						)
+					)
+				}
 				paletteLabel={ __( 'Custom' ) }
 				paletteLabelHeadingLevel={ 3 }
 				slugPrefix="custom-"
-				reservedElements={ asArray( themeDuotone ) }
 				popoverProps={ popoverProps }
 			/>
 		</Stack>

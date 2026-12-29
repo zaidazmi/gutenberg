@@ -6,6 +6,7 @@ import {
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useSetting } from './hooks';
+import { renumberAddedPreset } from './utils';
 import ColorVariations from './variations/variations-color';
 
 const mobilePopoverProps = { placement: 'bottom-start' as const, offset: 8 };
@@ -74,11 +75,18 @@ export default function ColorPalettePanel( { name }: ColorPalettePanelProps ) {
 				) }
 			<PaletteEdit
 				colors={ customColors }
-				onChange={ setCustomColors }
+				onChange={ ( newColors?: Color[] ) =>
+					setCustomColors(
+						renumberAddedPreset(
+							customColors,
+							newColors,
+							themeColors
+						)
+					)
+				}
 				paletteLabel={ __( 'Custom' ) }
 				paletteLabelHeadingLevel={ 3 }
 				slugPrefix="custom-"
-				reservedElements={ themeColors }
 				popoverProps={ popoverProps }
 			/>
 			<ColorVariations title={ __( 'Palettes' ) } />

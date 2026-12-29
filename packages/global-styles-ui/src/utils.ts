@@ -6,7 +6,7 @@ import type {
 	GlobalStylesConfig,
 	GlobalStylesSettings,
 } from '@wordpress/global-styles-engine';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { unlock } from './lock-unlock';
 
 const { getViewportBreakpoints, resolveStyle } = unlock(
@@ -296,6 +296,62 @@ export function getNewIndexFromPresets(
 		return currentHighest;
 	}, 0 );
 	return highestPresetValue + 1;
+}
+
+/**
+ * Renumbers a color, gradient or duotone that `PaletteEdit` has just added, if
+ * its slug is already used by a theme preset. `PaletteEdit` numbers a new
+ * element from the custom elements only, so the first one is always
+ * `custom-color-1` or `custom-duotone-1`, which a theme exported from the Site
+ * Editor may already use.
+ *
+ * @param previous     The custom presets before the change.
+ * @param next         The custom presets passed to `onChange`.
+ * @param themePresets The theme presets of the same kind.
+ * @param stem         `color` for colors and gradients, `duotone` for duotones.
+ */
+export function renumberAddedPreset< T extends { name: string; slug: string } >(
+	previous: T[] | undefined,
+	next: T[] | undefined,
+	themePresets: T[] | undefined,
+	stem: 'color' | 'duotone' = 'color'
+): T[] | undefined {
+	if ( ! next ) {
+		return next;
+	}
+	const saved = Array.isArray( previous ) ? previous : [];
+	const theme = Array.isArray( themePresets ) ? themePresets : [];
+	const added = next[ next.length - 1 ];
+	if (
+		next.length !== saved.length + 1 ||
+		! theme.some( ( preset ) => preset?.slug === added?.slug )
+	) {
+		return next;
+	}
+
+	const index = getNewIndexFromPresets(
+		[ ...theme, ...saved ],
+		`custom-${ stem }-`
+	);
+	return [
+		...next.slice( 0, -1 ),
+		{
+			...added,
+			slug: `custom-${ stem }-${ index }`,
+			name:
+				stem === 'duotone'
+					? sprintf(
+							/* translators: %d: is an id for a custom duotone */
+							__( 'Duotone %d' ),
+							index
+						)
+					: sprintf(
+							/* translators: %d: is an id for a custom color */
+							__( 'Color %d' ),
+							index
+						),
+		},
+	];
 }
 
 // Heading blocks render at any level, so every heading screen shares one list.

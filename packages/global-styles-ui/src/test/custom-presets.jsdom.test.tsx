@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import ColorPalettePanel from '../color-palette-panel';
 import { GlobalStylesContext } from '../context';
+import DuotonePalettePanel from '../duotone-palette-panel';
 import FontSizes from '../font-sizes/font-sizes';
+import GradientPalettePanel from '../gradients-palette-panel';
 import ScreenTextShadows from '../screen-text-shadows';
 import ShadowsPanel from '../shadows-panel';
 
@@ -148,3 +151,71 @@ describe.each( [
 		} );
 	}
 );
+
+describe.each( [
+	{
+		label: 'Add color',
+		Panel: ColorPalettePanel,
+		key: 'palette',
+		value: { color: '#000' },
+		stem: 'color',
+		newName: 'Color 2',
+	},
+	{
+		label: 'Add gradient',
+		Panel: GradientPalettePanel,
+		key: 'gradients',
+		value: { gradient: 'linear-gradient(#000, #fff)' },
+		stem: 'color',
+		newName: 'Color 2',
+	},
+	{
+		label: 'Add duotone',
+		Panel: DuotonePalettePanel,
+		key: 'duotone',
+		value: { colors: [ '#000', '#fff' ] },
+		stem: 'duotone',
+		newName: 'Duotone 2',
+	},
+] )( '$label', ( { label, Panel, key, value, stem, newName } ) => {
+	function addPreset( themeSlugs: string[], customSlugs: string[] ) {
+		const preset = ( slug: string ) => ( { slug, name: slug, ...value } );
+		const theme = themeSlugs.map( preset );
+		const custom = customSlugs.map( preset );
+		const onChange = vi.fn();
+		render(
+			<GlobalStylesContext.Provider
+				value={ {
+					base: { settings: { color: { [ key ]: { theme } } } },
+					user: { settings: { color: { [ key ]: { custom } } } },
+					merged: {
+						settings: { color: { [ key ]: { theme, custom } } },
+					},
+					onChange,
+				} }
+			>
+				<Panel />
+			</GlobalStylesContext.Provider>
+		);
+
+		fireEvent.click( screen.getByRole( 'button', { name: label } ) );
+
+		expect( onChange ).toHaveBeenCalledTimes( 1 );
+		return onChange.mock.calls[ 0 ][ 0 ].settings.color[ key ].custom;
+	}
+
+	it( 'skips a custom slug already used by the theme', () => {
+		expect( addPreset( [ `custom-${ stem }-1` ], [] ) ).toEqual( [
+			expect.objectContaining( {
+				slug: `custom-${ stem }-2`,
+				name: newName,
+			} ),
+		] );
+	} );
+
+	it( 'keeps the slug when the theme does not use it', () => {
+		expect( addPreset( [ `custom-${ stem }-3` ], [] ) ).toEqual( [
+			expect.objectContaining( { slug: `custom-${ stem }-1` } ),
+		] );
+	} );
+} );

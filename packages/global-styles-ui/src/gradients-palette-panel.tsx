@@ -6,6 +6,7 @@ import {
 import { __ } from '@wordpress/i18n';
 import type { Gradient } from '@wordpress/global-styles-engine';
 import { useSetting } from './hooks';
+import { renumberAddedPreset } from './utils';
 
 const mobilePopoverProps = { placement: 'bottom-start' as const, offset: 8 };
 
@@ -78,11 +79,18 @@ export default function GradientPalettePanel( {
 				) }
 			<PaletteEdit
 				gradients={ customGradients }
-				onChange={ setCustomGradients }
+				onChange={ ( newGradients?: Gradient[] ) =>
+					setCustomGradients(
+						renumberAddedPreset(
+							customGradients,
+							newGradients,
+							themeGradients
+						)
+					)
+				}
 				paletteLabel={ __( 'Custom' ) }
 				paletteLabelHeadingLevel={ 3 }
 				slugPrefix="custom-"
-				reservedElements={ themeGradients }
 				popoverProps={ popoverProps }
 			/>
 		</VStack>
